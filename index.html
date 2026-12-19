@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Weigh-Up Management System</title>
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- ============================================================
+         SEÇÃO 1: NAVEGAÇÃO PRINCIPAL (TABS)
+         ============================================================ -->
+    <nav class="desk-nav" role="tablist" aria-label="Workspace">
+      <button type="button" role="tab" id="tab-production" aria-controls="production" aria-selected="false"
+        tabindex="-1">
+        WEIGH UP ROOM
+      </button>
+      <button type="button" role="tab" id="tab-requirements" aria-controls="requirementsPanel" aria-selected="false"
+        tabindex="-1">
+        MATERIAL REQUIREMENTS
+      </button>
+      <button type="button" role="tab" id="tab-worksheet" aria-controls="worksheetPanel" aria-selected="true"
+        tabindex="0">
+        PRODUCT WORKSHEET
+      </button>
+
+    </nav>
+
+    <main class="desk-main">
+
+      <!-- ============================================================
+           SEÇÃO 2: PAINEL "WEIGH UP ROOM" (PRODUCTION)
+           ============================================================ -->
+      <section id="production" hidden role="tabpanel" aria-labelledby="tab-production" class="user-info production-info"
+        aria-label="Weigh up room production details">
+
+        <!-- 2.1 — Sala de pesagem + operador -->
+        <div class="user-field room-operator-field">
+          <label>WEIGH UP ROOM</label>
+          <div class="room-operator-row">
+            <div class="room-choice-group" role="radiogroup" aria-label="Weigh up room">
+              <label class="room-choice">
+                <input type="radio" name="roomChoice" value="1"
+                  onchange="selectWeighUpRoom(this.value)" /><span>1</span>
+              </label>
+              <label class="room-choice">
+                <input type="radio" name="roomChoice" value="2"
+                  onchange="selectWeighUpRoom(this.value)" /><span>2</span>
+              </label>
+              <label class="room-choice">
+                <input type="radio" name="roomChoice" value="3"
+                  onchange="selectWeighUpRoom(this.value)" /><span>3</span>
+              </label>
+            </div>
+
+            <div class="operator-name-field">
+              <label for="weighedUpBy">WEIGHED UP BY</label>
+              <input type="text" id="weighedUpBy" placeholder="Operator name" oninput="atualizarInfoUsuario()" />
+            </div>
+          </div>
+
+          <select id="weighUpRoom" aria-hidden="true" tabindex="-1" hidden>
+            <option value="">Select room</option>
+            <option value="1">1</option>
+            <option value="2">2</option>
+            <option value="3">3</option>
+          </select>
+        </div>
+
+        <!-- 2.2 — Data -->
+        <div class="user-field">
+          <label for="workDate">DATE</label>
+          <div class="time-field-control">
+            <input type="date" id="workDate" oninput="atualizarInfoUsuario()" />
+            <button type="button" class="field-now-button" onclick="setToday()">TODAY</button>
+          </div>
+        </div>
+
+        <!-- 2.3 — Ação anterior -->
+        <div class="user-field">
+          <label>ACTION PRIOR</label>
+          <div class="action-choice-group" role="radiogroup" aria-label="Action prior">
+            <label class="action-choice">
+              <input type="radio" name="actionPriorChoice" value="Full Clean"
+                onchange="selectActionPrior(this.value)" /><span>Full Clean</span>
+            </label>
+            <label class="action-choice">
+              <input type="radio" name="actionPriorChoice" value="Run On"
+                onchange="selectActionPrior(this.value)" /><span>Run On</span>
+            </label>
+          </div>
+          <select id="actionPrior" aria-hidden="true" tabindex="-1" hidden>
+            <option value="">Select action</option>
+            <option value="Full Clean">Full Clean</option>
+            <option value="Run On">Run On</option>
+          </select>
+        </div>
+
+        <!-- 2.4 — Hora de início -->
+        <div class="user-field">
+          <label for="startTime">START TIME (24 HR)</label>
+          <div class="time-field-control">
+            <input type="time" id="startTime" oninput="calculateTotalTime(); atualizarInfoUsuario();" />
+            <button type="button" class="field-now-button" onclick="setCurrentTime('startTime')">NOW</button>
+          </div>
+        </div>
+
+        <!-- 2.5 — Hora de término -->
+        <div class="user-field">
+          <label for="finishTime">FINISH TIME (24 HR)</label>
+          <div class="time-field-control">
+            <input type="time" id="finishTime" oninput="calculateTotalTime(); atualizarInfoUsuario();" />
+            <button type="button" class="field-now-button" onclick="setCurrentTime('finishTime')">NOW</button>
+          </div>
+        </div>
+
+        <!-- 2.6 — Tempo total (calculado) -->
+        <div class="user-field">
+          <label for="totalTime">TOTAL TIME</label>
+          <input type="text" id="totalTime" placeholder="Calculated automatically" readonly />
+        </div>
+
+        <!-- 2.7 — Total de misturas por ciclo -->
+        <div class="user-field">
+          <label for="totalMixes">TOTAL MIXES PER CYCLE</label>
+          <input type="number" id="totalMixes" min="0" step="1" placeholder="0" oninput="atualizarInfoUsuario()" />
+        </div>
+
+        <!-- 2.8 — Cronograma de pausas (calculado) -->
+        <div class="user-field">
+          <label for="breakTime">BREAK SCHEDULE</label>
+          <input type="text" id="breakTime" placeholder="Calculated from shift times" readonly />
+        </div>
+
+        <!-- 2.9 — Notas de troca -->
+        <div class="user-field changeover-field">
+          <label for="changeoverNotes">CHANGEOVER NOTES</label>
+          <input type="text" id="changeoverNotes" placeholder="Enter changeover notes"
+            oninput="atualizarInfoUsuario()" />
+        </div>
+        <section class="rack-panel" id="importPanel" aria-labelledby="importHeading">
+          <h3 id="importHeading">IMPORT EXCEL</h3>
+          <p class="rack-help">
+            Import Excel (.xlsx, .xls) or CSV. Search by part number or description.
+          </p>
+
+          <!-- 4.1 — Controles de importação -->
+          <div class="rack-controls">
+            <label>PRODUCT FILE
+              <input type="file" id="catalogFile" multiple accept=".xlsx,.xls,.csv,.txt" />
+            </label>
+            <button type="button" id="importAll">ADD ALL PRODUCTS</button>
+          </div>
+
+          <!-- 4.2 — Status + datalists -->
+          <p id="catalogStatus" role="status">No file imported.</p>
+          <datalist id="catalogParts"></datalist>
+          <datalist id="catalogDescriptions"></datalist>
+        </section>
+      </section>
+
+      <!-- ============================================================
+           SEÇÃO 3: PAINEL "RACK LOCATOR"
+           ============================================================ -->
+
+
+      <!-- ============================================================
+           SEÇÃO 4: PAINEL "IMPORT EXCEL"
+           ============================================================ -->
+
+
+      <!-- ============================================================
+           SEÇÃO 5: PAINEL "PRODUCT WORKSHEET"
+           ============================================================ -->
+      <section id="worksheetPanel" role="tabpanel" aria-labelledby="tab-worksheet">
+
+        <p id="noWorksheet" class="rack-help">
+          Import an Excel file to start a worksheet.
+        </p>
+
+        <!-- 5.1 — Abas de arquivos + ferramentas da lista -->
+        <div id="fileTabs" class="file-tabs" role="group" aria-label="Imported files">
+          <div id="fileTabButtons" class="file-tab-buttons"></div>
+
+          <div class="list-tools">
+            <span id="saveStatus" role="status"></span>
+            <span>Shared rows: <strong id="sharedCount">0</strong></span>
+            <label><input type="checkbox" id="onlyShared" /> Only shared</label>
+            <label><input type="checkbox" id="autoNextJob" checked /> Auto next job</label>
+            <button id="renameList" type="button">RENAME TAB</button>
+            <button id="closeList" type="button">CLOSE LIST</button>
+            <button id="exportList" type="button">EXPORT EXCEL</button>
+          </div>
+
+          <p id="autoNextStatus" class="auto-next-status" role="status" hidden></p>
+
+          <!-- 5.2 — Título + métricas de produção -->
+          <div class="desk-section-title">
+            <span class="worksheet-title">PRODUCT WORKSHEET</span>
+            <div class="desk-metrics" aria-label="Production indicators">
+              <div>
+                <small>PRODUCT LINES</small><strong id="deskCount">0</strong>
+              </div>
+              <div>
+                <small>CHECKED</small><strong id="deskChecked">0 / 0</strong>
+              </div>
+              <div>
+                <small>PENDING</small><strong id="deskPending">0</strong>
+              </div>
+              <div>
+                <small>CHECK PROGRESS</small><strong id="deskPercent">0%</strong>
+                <progress id="deskProgress" max="100" value="0"></progress>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <section class="rack-panel is-collapsed" id="rackPanel" aria-labelledby="rackHeading">
+          <h3 id="rackHeading">
+            <span>RACK LOCATOR</span>
+            <button type="button" class="rack-toggle" id="rackToggle" aria-expanded="false" aria-controls="rackContent">
+              EXPAND +
+            </button>
+          </h3>
+
+          <div id="rackContent" class="rack-content" hidden>
+
+            <!-- 3.1 — Controles de rack/busca -->
+            <div class="rack-controls">
+              <label>RACK
+                <select id="rackSelect">
+                  <option>A</option>
+                  <option>B</option>
+                  <option>C</option>
+                  <option>D</option>
+                  <option>E</option>
+                  <option>F</option>
+                </select>
+              </label>
+              <label>FIND PART NUMBER
+                <input id="rackSearch" type="search" placeholder="E.g. A123" autocomplete="off" />
+              </label>
+              <button type="button" id="rackFind">FIND PRODUCT</button>
+            </div>
+
+            <!-- 3.2 — Status de capacidade + grade -->
+
+
+            <!-- 3.3 — Status de seleção -->
+            <p class="rack-status" id="rackStatus" role="status" aria-live="polite">
+              Find a product or enter its location in the worksheet.
+            </p>
+
+            <!-- 3.4 — Ações -->
+            <div class="rack-actions">
+              <button type="button" id="rackAssign">ASSIGN TO ITEM</button>
+              <button type="button" id="rackSave">SAVE ITEM LOCATION</button>
+              <button type="button" id="rackClear" class="secondary">CLEAR SAVED LOCATION</button>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5.3 — Tabela de produtos -->
+        <div class="desk-workspace">
+          <section class="desk-products" id="products">
+            <div class="table-container">
+              <div class="product-table-scroll">
+                <table class="product-table" aria-label="Products">
+                  <colgroup>
+                    <col class="col-0" />
+                    <col class="col-1" />
+                    <col class="col-2" />
+                    <col class="col-3" />
+                    <col class="col-4" />
+                    <col class="col-5" />
+                    <col class="col-6" />
+                    <col class="col-7" />
+                    <col class="col-8" />
+                    <col class="col-9" />
+                  </colgroup>
+                  <thead>
+                    <tr>
+                      <th scope="col">Part</th>
+                      <th scope="col">Description</th>
+                      <th scope="col">Qty (KG/L)</th>
+                      <th scope="col">Total Bags</th>
+                      <th scope="col">Remainder (KG/L)</th>
+                      <th scope="col">On Hand</th>
+                      <th scope="col">Lot/Batch</th>
+                      <th scope="col">Comments</th>
+                      <th scope="col">Pack Size</th>
+                      <th scope="col">Rack Location</th>
+                    </tr>
+                  </thead>
+                  <tbody id="cardsContainer"></tbody>
+                </table>
+              </div>
+            </div>
+          </section>
+        </div>
+
+        <!-- 5.4 — Resumo + botões de ação -->
+        <div class="summary">
+          <div class="summary-row">
+            <div class="summary-item">
+              <div class="summary-label">TOTAL BAGS</div>
+              <div class="summary-value" id="totalSacos">0</div>
+            </div>
+            <div class="summary-item">
+              <div class="summary-label">TOTAL REMAINDER</div>
+              <div class="summary-value" id="totalResto">0.00</div>
+            </div>
+          </div>
+
+          <div class="summary-buttons">
+            <button type="button" class="add-card-button" onclick="adicionarNovoCard()">+ ADD ITEM</button>
+            <button type="button" class="action-btn btn-print" onclick="imprimirEtiqueta()">
+              <span>🖨️</span> PRINT
+            </button>
+            <button type="button" class="action-btn btn-reset" onclick="resetarCards()">
+              <span>🔄</span> RESET CURRENT LIST
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <section id="requirementsPanel" role="tabpanel" aria-labelledby="tab-requirements" hidden>
+        <div class="requirements-card">
+          <div class="requirements-heading">
+            <h2>MATERIAL REQUIREMENTS</h2>
+            <div class="requirements-controls">
+              <label>WORKSHEETS
+                <select id="requirementsScope">
+                  <option value="all">All imported worksheets</option>
+                  <option value="current">Current worksheet</option>
+                </select>
+              </label>
+              <label>FILTER
+                <select id="requirementsFilter">
+                  <option value="all">All materials</option>
+                  <option value="shortage">Shortages only</option>
+                  <option value="attention">Needs attention</option>
+                </select>
+              </label>
+            </div>
+          </div>
+          <div class="requirements-metrics" aria-label="Material requirements overview">
+            <div><small>MATERIALS</small><strong id="requirementsCount">0</strong></div>
+            <div><small>AVAILABLE</small><strong id="requirementsAvailable">0</strong></div>
+            <div><small>SHORTAGES</small><strong id="requirementsShortages">0</strong></div>
+            <div><small>TO VERIFY</small><strong id="requirementsUnknown">0</strong></div>
+          </div>
+          <p class="requirements-note" id="requirementsContext" role="status"></p>
+          <p class="requirements-note">Required includes the full production quantity. On Hand is the recorded stock for
+            all jobs before their allocations. Use EDIT to record replenishment by batch; Shortage and Status update
+            automatically.</p>
+          <div class="requirements-scroll" tabindex="0" role="region" aria-label="Material requirements table">
+            <table class="requirements-table">
+              <thead>
+                <tr>
+                  <th scope="col">Part</th>
+                  <th scope="col">Description</th>
+                  <th scope="col">Required (KG/L)</th>
+                  <th scope="col">On Hand (KG/L)</th>
+                  <th scope="col">Lot/Batch</th>
+                  <th scope="col">Shortage (KG/L)</th>
+                  <th scope="col">Status</th>
+                  <th scope="col"><span class="material-action-heading">Edit</span></th>
+                </tr>
+              </thead>
+              <tbody id="requirementsBody"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ============================================================
+         SEÇÃO 6: RODAPÉ DE INFORMAÇÕES DO USUÁRIO
+         ============================================================ -->
+    <div id="infoUsuarioRodape" class="info-footer"></div>
+
+  </div>
+
+  <!-- ============================================================
+       SEÇÃO 7: CONTAINER DE IMPRESSÃO (OCULTO)
+       ============================================================ -->
+  <div id="printContainer" class="print-container"></div>
+
+  <dialog id="worksheetNameDialog" class="worksheet-name-dialog" aria-labelledby="worksheetNameTitle">
+    <form id="worksheetNameForm">
+      <h2 id="worksheetNameTitle">NAME WORKSHEET</h2>
+      <p id="worksheetNameSource"></p>
+      <div id="worksheetSequenceFields" class="worksheet-sequence-fields">
+        <label for="worksheetFirstJob">FIRST JOB NUMBER
+          <input id="worksheetFirstJob" type="text" inputmode="numeric" placeholder="051423" autocomplete="off" />
+        </label>
+        <label for="worksheetJobCount">TOTAL MIXES PER CYCLE <small>(JOB TABS)</small>
+          <input id="worksheetJobCount" type="number" min="1" max="100" step="1" value="1" />
+        </label>
+        <label for="worksheetMixesPerJob">MIXES PER JOB
+          <input id="worksheetMixesPerJob" type="number" min="1" step="1" value="1" />
+        </label>
+      </div>
+      <label id="worksheetNameLabel" for="worksheetNameInput">JOB NUMBERS</label>
+      <p id="worksheetNameHelp">Enter one or more job numbers, separated by a slash, comma or new line.</p>
+      <textarea id="worksheetNameInput" rows="4" placeholder="051423 / 051424 / 051425" autocomplete="off"
+        spellcheck="false" required aria-describedby="worksheetNameHelp worksheetNameError"></textarea>
+      <p id="worksheetNameError" class="worksheet-name-error" role="alert"></p>
+      <div class="worksheet-name-actions">
+        <button id="cancelWorksheetName" type="button" class="secondary">CANCEL</button>
+        <button type="submit" class="worksheet-name-confirm">SAVE NAME</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="materialEditDialog" class="material-edit-dialog" aria-labelledby="materialEditTitle">
+    <form id="materialEditForm">
+      <h2 id="materialEditTitle">EDIT MATERIAL</h2>
+      <p class="material-edit-note">Changes apply to matching materials across all imported jobs.</p>
+      <div class="material-edit-fields">
+        <label>Part<input id="materialEditPart" type="text" required autocomplete="off" /></label>
+        <label>Description<input id="materialEditDescription" type="text" autocomplete="off" /></label>
+      </div>
+      <div class="material-edit-lot-heading">
+        <span>Lot/Batch</span><span>On Hand (KG/L)</span><span>Allocated (KG/L)</span><span></span>
+      </div>
+      <div id="materialEditLots"></div>
+      <button id="materialEditAddLot" type="button">+ ADD BATCH</button>
+      <p class="material-edit-note">Enter the total stock recorded for each batch, including quantities already
+        allocated to these jobs. Leave the stock blank if unknown.</p>
+      <p id="materialEditError" role="alert"></p>
+      <div class="material-edit-actions">
+        <button id="materialEditCancel" type="button">CANCEL</button>
+        <button type="submit" class="material-edit-save">SAVE MATERIAL</button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- ============================================================
+       SEÇÃO 8: SCRIPTS
+       ============================================================ -->
+  <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js" defer></script>
+  <script src="script.js" defer></script>
+
+</body>
+
+</html>
